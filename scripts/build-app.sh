@@ -11,6 +11,8 @@ set -euo pipefail
 #   scripts/build-app.sh --dmg      also write .build/app/ReportMate-<version>.dmg
 #   scripts/build-app.sh --pkg      also write .build/app/ReportMate-<version>.pkg (installs to /Applications
 #                                   and links the bundled CLI into /usr/local/bin)
+#   scripts/build-app.sh --notarize with --pkg --sign: submit the pkg to Apple's notary service and staple
+#                                   the ticket; needs NOTARY_PROFILE (a notarytool keychain profile) in .env
 #   scripts/build-app.sh --no-cli   skip bundling reportmateutil
 #   scripts/build-app.sh --cli-version=vYYYY.MM.DD.HHMM  pin the CLI release (default: latest)
 #
@@ -46,6 +48,7 @@ OPEN=0
 SIGN=0
 DMG=0
 PKG=0
+NOTARIZE=0
 CLI=1
 CLI_VERSION="${REPORTMATE_CLI_VERSION:-}"
 VERSION="${VERSION:-$(date +%Y.%m.%d.%H%M)}"
@@ -56,11 +59,23 @@ for arg in "$@"; do
         --sign) SIGN=1 ;;
         --dmg) DMG=1 ;;
         --pkg) PKG=1 ;;
+        --notarize) NOTARIZE=1 ;;
         --no-cli) CLI=0 ;;
         --cli-version=*) CLI_VERSION="${arg#--cli-version=}" ;;
         --version=*) VERSION="${arg#--version=}" ;;
     esac
 done
+
+if [ "$SIGN" = "1" ] || [ "$NOTARIZE" = "1" ]; then
+    if [ -f .env ]; then
+        set -a; . ./.env; set +a
+    fi
+fi
+if [ "$NOTARIZE" = "1" ]; then
+    [ "$SIGN" = "1" ] && [ "$PKG" = "1" ] || { echo "--notarize needs --sign and --pkg" >&2; exit 1; }
+    : "${SIGNING_IDENTITY_INSTALLER:?SIGNING_IDENTITY_INSTALLER is not set (put it in .env)}"
+    : "${NOTARY_PROFILE:?NOTARY_PROFILE is not set (put it in .env)}"
+fi
 
 swift build -c "$CONFIG" --product ReportMateMac
 
@@ -105,8 +120,10 @@ fi
 # The app icon is the Icon Composer bundle (Liquid Glass on macOS 26, composited
 # icns for earlier releases), compiled by actool the way the runner's build does.
 # The generated placeholder is only a fallback for a machine without actool.
-ICON_SOURCE="Sources/ReportMateMac/Resources/ReportMate.icon"
-ICON_OUT=".build/app/actool-out"
+# actool resolves a relative path against the wrong directory on some machines,
+# so both the bundle and the output directory are absolute.
+ICON_SOURCE="$PWD/Sources/ReportMateMac/Resources/ReportMate.icon"
+ICON_OUT="$PWD/.build/app/actool-out"
 rm -rf "$ICON_OUT"; mkdir -p "$ICON_OUT"
 if [ -d "$ICON_SOURCE" ] && xcrun actool --compile "$ICON_OUT" --platform macosx --minimum-deployment-target 27.0 \
         --app-icon "ReportMate" --output-partial-info-plist "$ICON_OUT/partial-info.plist" --warnings --errors "$ICON_SOURCE" >/dev/null 2>&1 \
@@ -126,9 +143,6 @@ else
 fi
 
 if [ "$SIGN" = "1" ]; then
-    if [ -f .env ]; then
-        set -a; . ./.env; set +a
-    fi
     : "${SIGNING_IDENTITY_APP:?SIGNING_IDENTITY_APP is not set (put it in .env)}"
     if [ -f "$APP/Contents/Helpers/reportmateutil" ]; then
         codesign --force --options runtime --timestamp --sign "$SIGNING_IDENTITY_APP" "$APP/Contents/Helpers/reportmateutil"
@@ -179,6 +193,11 @@ POSTINSTALL
     fi
     rm -rf "$SCRIPTS"
     echo "Wrote $PKG_PATH"
+    if [ "$NOTARIZE" = "1" ]; then
+        xcrun notarytool submit "$PKG_PATH" --keychain-profile "$NOTARY_PROFILE" --wait
+        xcrun stapler staple "$PKG_PATH"
+        xcrun stapler validate "$PKG_PATH"
+    fi
 fi
 
 echo "Built $APP ($CONFIG, $VERSION)"
