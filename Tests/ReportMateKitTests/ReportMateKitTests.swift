@@ -275,6 +275,14 @@ import Foundation
 }
 
 @Suite struct ApplicationsReportTests {
+    @Test func versionRangeComparesNumericSegmentsAndExcludesBothCutoffs() {
+        let range = ApplicationsReport.VersionRange(olderThan: "11.0.40.59", newerThan: "10.2.30.89")
+        #expect(range.contains("10.2.30.108"))
+        #expect(!range.contains("v10.2.30.89.0"))
+        #expect(!range.contains("11.0.40.59"))
+        #expect(!range.contains("Unknown"))
+    }
+
     @Test func normalizesNames() {
         #expect(AppNameNormalizer.normalize("Microsoft Visual C++ 2015 Redistributable (x64)") == "Microsoft Visual C++ Redistributable")
         #expect(AppNameNormalizer.normalize("Google Chrome 120.0.6099") == "Google Chrome")
