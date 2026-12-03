@@ -33,6 +33,9 @@ final class ApplicationsReportModel {
     var enabledApps: Set<String>?
     /// `app:version` filters chosen in the Version Distribution widget.
     var selectedVersions: [String] = []
+    static let versionInventoryLimit = 5000
+    var olderThan = ""
+    var newerThan = ""
     var lastAppliedFilters = ""
     var widgetMetric: UsageMetric = .launches
     var builderExpanded = true
@@ -87,7 +90,7 @@ final class ApplicationsReportModel {
         progress = 0.2
         loadingMessage = "Loading version distribution data..."
         var query = reportQuery(platform: platform, includeApps: true)
-        if selectedApplications.isEmpty { query["limit"] = "5000" }
+        query["limit"] = String(Self.versionInventoryLimit)
         async let inventory = api.applications(query: query)
         async let distribution = distributionIfSelected(api: api, platform: platform)
         do {
@@ -198,6 +201,8 @@ final class ApplicationsReportModel {
         selectedApplications = []
         selections.clear()
         selectedVersions = []
+        olderThan = ""
+        newerThan = ""
         searchQuery = ""
         error = nil
     }
@@ -246,7 +251,7 @@ final class ApplicationsReportModel {
         }
     }
 
-    /// Base rows narrowed to the versions picked in the distribution widget.
+    /// Base rows narrowed by version range and selections in the distribution widget.
     func filteredApplications(platform: PlatformFilter) -> [FleetApplicationRow] {
         let base = baseFilteredApplications(platform: platform)
         guard !selectedVersions.isEmpty else { return base }

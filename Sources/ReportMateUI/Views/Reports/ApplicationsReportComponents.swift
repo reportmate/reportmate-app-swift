@@ -16,6 +16,7 @@ struct VersionDistributionStrip: View {
     var tone: Tone = .blue
     var note: String? = nil
     var hint: String
+    var listView: Binding<Bool>? = nil
     let toggle: (_ version: String, _ app: String) -> Void
 
     var body: some View {
@@ -25,9 +26,25 @@ struct VersionDistributionStrip: View {
                 Text(title).appFont(.headline)
                 if !selected.isEmpty { Text("(\(selected.count) selected)").appFont(.callout).foregroundStyle(.secondary) }
                 if let note { Text("- \(note)").appFont(.callout).foregroundStyle(.blue) }
+                Spacer()
+                if let listView {
+                    Button {
+                        listView.wrappedValue.toggle()
+                    } label: {
+                        Label(listView.wrappedValue ? "Donut view" : "List view",
+                              systemImage: listView.wrappedValue ? "chart.pie" : "list.bullet")
+                    }
+                    .controlSize(.small)
+                }
             }
             if cards.isEmpty {
                 Text("No version data available").appFont(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.vertical, 12)
+            } else if listView?.wrappedValue == false {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 370, maximum: 520), alignment: .topLeading)], alignment: .leading, spacing: 12) {
+                    ForEach(cards) { card in
+                        ApplicationVersionDonut(card: card, selected: selected, toggle: toggle)
+                    }
+                }
             } else {
                 ScrollView(.horizontal) {
                     HStack(alignment: .top, spacing: 12) {

@@ -13,6 +13,7 @@ struct ApplicationsReportView: View {
     enum VersionsColumn { case application, version, usage, catalog, area, location, device }
     enum MissingColumn { case device, serial, location, catalog }
     enum DeviceVersionColumn { case device, serial, application, version, location, catalog, lastSeen }
+    @State private var versionListView = false
     @State private var usageSort: UsageColumn = .activeHours
     @State private var usageAscending = false
     @State private var versionsSort: VersionsColumn = .device
@@ -40,6 +41,10 @@ struct ApplicationsReportView: View {
         put("usages", model.selections.usages); put("catalogs", model.selections.catalogs); put("rooms", model.selections.locations)
         put("fleets", model.selections.fleets); put("areas", model.selections.areas)
         if !model.selectedVersions.isEmpty { q["versions"] = model.selectedVersions.joined(separator: ",") }
+        let older = model.olderThan.trimmingCharacters(in: .whitespacesAndNewlines)
+        let newer = model.newerThan.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !older.isEmpty { q["olderThan"] = older }
+        if !newer.isEmpty { q["newerThan"] = newer }
         return q
     }
 
@@ -63,6 +68,8 @@ struct ApplicationsReportView: View {
         model.selections.locations = Set(list("rooms") + list("locations") + legacy("room"))
         model.selections.fleets = Set(list("fleets")); model.selections.areas = Set(list("areas"))
         model.selectedVersions = list("versions")
+        model.olderThan = link.query["olderThan"] ?? ""
+        model.newerThan = link.query["newerThan"] ?? ""
         if let p = Int(link.query["period"] ?? "") { model.utilizationDays = p }
         if link.query["mode"] == "missing" { model.reportMode = .missing }
         if model.hasSelections { model.builderExpanded = false }
@@ -70,6 +77,7 @@ struct ApplicationsReportView: View {
         switch link.query["type"] {
         case "usage": Task { await model.loadUtilization(api: api, platform: platform) }
         case "versions": Task { await model.loadVersionsReport(api: api, platform: platform) }
+        case nil where !apps.isEmpty: Task { await model.loadVersionsReport(api: api, platform: platform) }
         default: break
         }
     }
@@ -349,7 +357,7 @@ struct ApplicationsReportView: View {
             if !data.versionDistribution.isEmpty {
                 VersionDistributionStrip(title: "Version Distribution", cards: cards, selected: model.selectedVersions, tone: .purple,
                                          note: model.selectedApplications.isEmpty ? nil : "Showing \(model.selectedApplications.count) selected app\(model.selectedApplications.count == 1 ? "" : "s")",
-                                         hint: "Click to show devices with this version") { v, app in model.toggleVersion(v, app: app) }
+                                         hint: "Click to show devices with this version", listView: $versionListView) { v, app in model.toggleVersion(v, app: app) }
             }
             if model.selectedVersions.isEmpty {
                 if !data.devicesAggregate.isEmpty {
@@ -368,12 +376,18 @@ struct ApplicationsReportView: View {
         if !cards.isEmpty {
             VersionDistributionStrip(title: "Version Distribution", cards: cards, selected: model.selectedVersions, tone: .blue,
                                      note: model.selectedApplications.isEmpty ? nil : "\(model.selectedApplications.count) app\(model.selectedApplications.count == 1 ? "" : "s") filtered",
-                                     hint: "Click to filter devices with this version") { v, app in model.toggleVersion(v, app: app) }
+                                     hint: "Click to filter devices with this version", listView: $versionListView) { v, app in model.toggleVersion(v, app: app) }
         }
         if !model.appsInReport.isEmpty { chipFilter }
         if model.reportMode == .missing {
             missingSection
         } else {
+            versionRangeControls
+            if model.applications.count >= ApplicationsReportModel.versionInventoryLimit {
+                Text("Inventory reached the \(ApplicationsReportModel.versionInventoryLimit.formatted())-row limit. Narrow the application or device scope for a complete table.")
+                    .appFont(.caption).foregroundStyle(.secondary).padding(.horizontal, 16).padding(.vertical, 6)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
             versionsTableSection
         }
     }
@@ -532,6 +546,32 @@ struct ApplicationsReportView: View {
             }
             return UsageCells.ordered(UsageCells.compare(av, bv), ascending: versionsAscending)
         }
+    }
+
+    private var versionRangeControls: some View {
+        @Bindable var m = model
+        return HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Newer than").appFont(.caption).foregroundStyle(.secondary)
+                TextField("Newer than", text: $m.newerThan).labelsHidden()
+            }
+            .frame(maxWidth: 155)
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Older than").appFont(.caption).foregroundStyle(.secondary)
+                TextField("Older than", text: $m.olderThan).labelsHidden()
+            }
+            .frame(maxWidth: 155)
+            if !model.olderThan.isEmpty || !model.newerThan.isEmpty {
+                Button("Clear range") {
+                    model.olderThan = ""
+                    model.newerThan = ""
+                }
+            }
+            Spacer()
+        }
+        .controlSize(.small)
+        .padding(.horizontal, 16).padding(.vertical, 8)
+        .overlay(alignment: .bottom) { Divider() }
     }
 
     private var versionsTableSection: some View {

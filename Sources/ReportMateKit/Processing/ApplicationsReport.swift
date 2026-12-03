@@ -515,6 +515,42 @@ public enum ApplicationsReport {
         a.compare(b, options: [.numeric, .caseInsensitive, .diacriticInsensitive])
     }
 
+    /// Exclusive bounds for installed versions. Numeric segments compare naturally,
+    /// and trailing zero segments represent the same release.
+    public struct VersionRange {
+        private let older: String?
+        private let newer: String?
+        private let valid: Bool
+
+        public init(olderThan: String, newerThan: String) {
+            let rawOlder = olderThan.trimmingCharacters(in: .whitespacesAndNewlines)
+            let rawNewer = newerThan.trimmingCharacters(in: .whitespacesAndNewlines)
+            older = Self.numericVersion(rawOlder)
+            newer = Self.numericVersion(rawNewer)
+            valid = (rawOlder.isEmpty || older != nil) && (rawNewer.isEmpty || newer != nil)
+        }
+
+        public func contains(_ version: String) -> Bool {
+            guard valid else { return false }
+            if older == nil && newer == nil { return true }
+            guard let version = Self.numericVersion(version.trimmingCharacters(in: .whitespacesAndNewlines)) else { return false }
+            if let older, ApplicationsReport.compareVersions(version, older) != .orderedAscending { return false }
+            if let newer, ApplicationsReport.compareVersions(version, newer) != .orderedDescending { return false }
+            return true
+        }
+
+        private static func numericVersion(_ value: String) -> String? {
+            let version = value.first?.lowercased() == "v" ? String(value.dropFirst()) : value
+            let segments = version.split(separator: ".", omittingEmptySubsequences: false)
+            guard !segments.isEmpty, segments.allSatisfy({ segment in
+                !segment.isEmpty && segment.utf8.allSatisfy { (48...57).contains($0) }
+            }) else { return nil }
+            var trimmed = segments
+            while trimmed.count > 1, trimmed.last?.allSatisfy({ $0 == "0" }) == true { trimmed.removeLast() }
+            return trimmed.joined(separator: ".")
+        }
+    }
+
     /// Devices matching the selection dimensions that do not have the app.
     public static func missingDevices(all: [ApplicationFilterDevice], devicesWithApp: Set<String>,
                                       usages: Set<String>, catalogs: Set<String>, locations: Set<String>, rooms: Set<String>) -> [ApplicationFilterDevice] {
