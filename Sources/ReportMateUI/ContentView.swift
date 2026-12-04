@@ -10,7 +10,6 @@ struct ContentView: View {
     @State private var searchQuery = ""
     @State private var searchIndex = 0
     @FocusState private var searchFocused: Bool
-    @State private var windowWidth: CGFloat = 1400
 
     var body: some View {
         if appState.embedded {
@@ -24,13 +23,16 @@ struct ContentView: View {
     private var stack: some View {
         @Bindable var state = appState
         return ZStack(alignment: .top) {
-            NavigationStack(path: $state.path) {
-                sectionView
-                    .navigationDestination(for: Route.self) { route in
-                        // Keyed on the route so a link to the same page with another tab
-                        // or filter builds a fresh view instead of reusing the one in place.
-                        destination(for: route).id(route)
-                    }
+            VStack(spacing: 0) {
+                if !appState.embedded { TopNavBar() }
+                NavigationStack(path: $state.path) {
+                    sectionView
+                        .navigationDestination(for: Route.self) { route in
+                            // Keyed on the route so a link to the same page with another tab
+                            // or filter builds a fresh view instead of reusing the one in place.
+                            destination(for: route).id(route)
+                        }
+                }
             }
             // The search results drop down under the toolbar field, like the web header.
             if appState.showsOwnSearch, searchFocused, !searchQuery.trimmingCharacters(in: .whitespaces).isEmpty {
@@ -45,17 +47,11 @@ struct ContentView: View {
         return true
     }
 
-    @ToolbarContentBuilder
-    private func toolbarGroupGap() -> some ToolbarContent {
-        ToolbarSpacer(.fixed, placement: .primaryAction)
-    }
-
-    /// Standalone: the controls live in the window toolbar.
+    /// Standalone: use the native window toolbar for window actions, filters and search.
     private var windowBody: some View {
         stack
         .toolbar {
-            // Golden Gate (macOS 26+) layout: the system glass is the only chrome, in four
-            // groups: Back, the platform filter with search, the sections, and the actions.
+            // The toolbar uses system glass for controls.
             // The logo is artwork, not a control, so it sits on the bar without a capsule.
             ToolbarItem(placement: .navigation) {
                 Button { appState.goBack() } label: { Image(systemName: "chevron.left") }
@@ -73,17 +69,10 @@ struct ContentView: View {
                     ToolbarSearchField(query: $searchQuery, selectedIndex: $searchIndex, focused: $searchFocused, glass: Self.systemGlass)
                 }
             }
-            ToolbarItem(placement: .primaryAction) {
-                // Just under 1960 pt the full row no longer fits once the labels are sized for
-                // their bold form, and the toolbar then drops every label to icons.
-                TopNavBar(inline: true, compact: windowWidth < 1960)
-            }
-            toolbarGroupGap()
             ToolbarItemGroup(placement: .primaryAction) {
                 trailingButtons
             }
         }
-        .background(GeometryReader { geo in Color.clear.onAppear { windowWidth = geo.size.width }.onChange(of: geo.size.width) { _, w in windowWidth = w } })
         .focusedSceneValue(\.appState, appState)
         .onOpenURL { url in
             if let link = DeepLink(url: url) { appState.open(deepLink: link) }
