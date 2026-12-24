@@ -411,7 +411,8 @@ struct StorageAnalysisView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Directory Breakdown").appFont(.headline)
-                                Text("\(sorted.count) root directories, sorted by size").appFont(.caption).foregroundStyle(.secondary)
+                                let incomplete = sorted.filter { $0.measurementNote != nil }.count
+                                Text("\(sorted.count) root directories, sorted by size" + (incomplete > 0 ? ", \(incomplete) not measured in full" : "")).appFont(.caption).foregroundStyle(.secondary)
                             }
                             Spacer()
                             Button("Expand All") { expandedPaths = Set(allPaths(sorted)) }.appFont(.caption)
@@ -459,8 +460,8 @@ struct StorageAnalysisView: View {
                     }
                     Spacer()
                     VStack(alignment: .trailing, spacing: 1) {
-                        Text(ByteFormatting.bytes(dir.size)).appFont(.body, weight: .semibold).monospacedDigit()
-                        Text(String(format: "%.1f%% of drive", dir.percentageOfDrive)).appFont(.caption).foregroundStyle(.secondary)
+                        Text(dir.sizeText).appFont(.body, weight: .semibold).monospacedDigit()
+                        Text(dir.measurementNote ?? String(format: "%.1f%% of drive", dir.percentageOfDrive)).appFont(.caption).foregroundStyle(.secondary)
                     }
                 }
                 .padding(.vertical, 6).padding(.horizontal, 8)
