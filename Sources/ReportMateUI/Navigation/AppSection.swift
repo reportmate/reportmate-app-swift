@@ -55,10 +55,11 @@ enum AppSection: String, CaseIterable, Identifiable, Hashable, Codable {
     static var fleet: [AppSection] { allCases.filter { !$0.isReport } }
     static var reports: [AppSection] { allCases.filter(\.isReport) }
 
-    var keyEquivalent: KeyEquivalent {
-        let index = AppSection.allCases.firstIndex(of: self) ?? 0
-        let digits = Array("123456789")
-        return index < digits.count ? KeyEquivalent(digits[index]) : KeyEquivalent("0")
+    /// Command-1 to Command-9, then Command-0. Later sections have no shortcut.
+    var keyEquivalent: KeyEquivalent? {
+        let digits = Array("1234567890")
+        guard let index = AppSection.allCases.firstIndex(of: self), index < digits.count else { return nil }
+        return KeyEquivalent(digits[index])
     }
 
     var accent: Color {

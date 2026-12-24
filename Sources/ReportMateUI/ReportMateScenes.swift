@@ -53,7 +53,7 @@ struct AppCommands: Commands {
         CommandMenu("Go") {
             ForEach(Array(AppSection.allCases.enumerated()), id: \.element) { index, section in
                 Button(section.title) { appState?.navigate(to: section) }
-                    .keyboardShortcut(section.keyEquivalent, modifiers: .command)
+                    .keyboardShortcut(section.keyEquivalent.map { KeyboardShortcut($0, modifiers: .command) })
             }
             Divider()
             Button("Back") { appState?.goBack() }
