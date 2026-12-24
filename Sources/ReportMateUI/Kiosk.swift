@@ -58,8 +58,7 @@ final class KioskController {
         Task {
             if let response = try? await appState.api.settings() {
                 settings = response.value.kiosk
-                appState.settings = response.value
-                appState.settingsLoaded = true
+                appState.apply(response)
             }
             goHome()
         }
@@ -97,7 +96,8 @@ final class KioskController {
     func goHome() {
         guard let appState else { return }
         let path = settings.homePath.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-        let link = URL(string: "\(DeepLink.scheme)://\(path)").flatMap(DeepLink.init(url:)) ?? DeepLink(target: .dashboard)
+        let saved = URL(string: "\(DeepLink.scheme)://\(path)").flatMap(DeepLink.init(url:)) ?? DeepLink(target: .dashboard)
+        let link = InstallsVisibility.redirect(saved, when: appState.showInstalls)
         if appState.currentDeepLink.target != link.target || !appState.path.isEmpty {
             appState.open(deepLink: link)
         }

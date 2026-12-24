@@ -105,10 +105,13 @@ public struct GeneralSettings: Sendable, Codable, Hashable {
     public var fleetName: String?
     public var defaultPlatformFilter: String?
     public var onboardingCompletedAt: String?
-    public init(fleetName: String? = nil, defaultPlatformFilter: String? = nil, onboardingCompletedAt: String? = nil) {
+    /// `auto`, `on` or `off`. Set in the web dashboard; kept here so a save does not drop it.
+    public var showInstalls: String?
+    public init(fleetName: String? = nil, defaultPlatformFilter: String? = nil, onboardingCompletedAt: String? = nil, showInstalls: String? = nil) {
         self.fleetName = fleetName
         self.defaultPlatformFilter = defaultPlatformFilter
         self.onboardingCompletedAt = onboardingCompletedAt
+        self.showInstalls = showInstalls
     }
 }
 
@@ -217,8 +220,11 @@ public struct SettingsResponse: Sendable {
     public var schemaVersion: Int
     public var updatedAt: Date?
     public var updatedBy: String?
+    /// The API's answer to whether Installs is shown; true when it does not say.
+    public var showInstalls: Bool
 
     public init(json: JSONValue) {
+        showInstalls = InstallsVisibility.show(json)
         exists = json["exists"].boolish
         schemaVersion = json["schemaVersion"].int ?? SettingsDocument.currentSchemaVersion
         updatedAt = FlexibleDate.parse(json["updatedAt"])

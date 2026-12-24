@@ -280,6 +280,8 @@ private struct SharedTasks: ViewModifier {
             .onChange(of: appState.showSearch) { _, wants in
                 if wants { searchFocused.wrappedValue = true; appState.showSearch = false }
             }
+            // Refresh also picks up a settings change made on the web.
+            .onChange(of: appState.refreshRequested) { _, _ in Task { await appState.reloadSettings() } }
             .task(id: appState.isConfigured ? appState.configuration : nil) {
                 guard appState.isConfigured else { return }
                 await appState.loadSettings()
