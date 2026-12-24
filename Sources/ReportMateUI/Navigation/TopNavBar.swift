@@ -67,7 +67,7 @@ struct TopNavBar: View {
         }
         .buttonStyle(.plain)
         .focusable(false)
-        .help("\(section.title) (⌘\(String(section.keyEquivalent.character)))")
+        .help(section.keyEquivalent.map { "\(section.title) (⌘\($0.character))" } ?? section.title)
     }
 
     private var reportsMenu: some View {
