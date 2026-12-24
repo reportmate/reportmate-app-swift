@@ -293,11 +293,13 @@ struct DashboardView: View {
     private var statusColumn: some View {
         Group {
             if awaitingData {
-                DashboardStatusSkeleton().skeletonTimeout(retry: reloadDashboard)
+                DashboardStatusSkeleton(showInstalls: appState.showInstalls).skeletonTimeout(retry: reloadDashboard)
             } else {
                 VStack(spacing: 20) {
                     StatusWidget(devices: devices)
-                    InstallHealthCard(stats: model.data?.installStats, platform: appState.platformFilter)
+                    if appState.showInstalls {
+                        InstallHealthCard(stats: model.data?.installStats, platform: appState.platformFilter)
+                    }
                     card("managementToolLogs")
                     card("checkinGaps")
                 }

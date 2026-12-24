@@ -255,6 +255,9 @@ struct DeviceDetailView: View {
             }
         }
         .navigationTitle(model.device?.name ?? serial)
+        .onChange(of: appState.showInstalls, initial: true) { _, show in
+            if !InstallsVisibility.shows(tab.rawValue, when: show) { tab = .info; installsFilter = nil }
+        }
         .task(id: serial) { await model.load(api: appState.api, appState: appState) }
         .onChange(of: appState.refreshRequested) { _, _ in Task { await model.load(api: appState.api, appState: appState) } }
         .confirmationDialog("Delete \(model.device?.name ?? serial)?", isPresented: $showDeleteConfirm, titleVisibility: .visible) {
@@ -268,7 +271,7 @@ struct DeviceDetailView: View {
     private var tabBar: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 2) {
-                ForEach(DeviceTab.allCases) { t in
+                ForEach(DeviceTab.allCases.filter { InstallsVisibility.shows($0.rawValue, when: appState.showInstalls) }) { t in
                     let active = tab == t
                     let loading = t.module.map { model.loadingModules.contains($0) } ?? false
                     Button { tab = t } label: {

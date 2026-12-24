@@ -160,6 +160,11 @@ whatever the Mac's accent colour setting. ⌘1–⌘9 and ⌘0 jump between sect
 device search, ⌘R refreshes, and the toolbar's platform toggle (Mac / Windows
 / All) applies everywhere the web platform filter does.
 
+When the API says `installs.show` is false (the web dashboard's Installs
+setting), the app hides the Installs tab, menu item, report, device tab,
+dashboard card and kiosk home page choice, and links to them open the dashboard
+or the device page.
+
 Device pages and drill-downs (per-application usage, usage coverage) push onto
 the navigation stack; Back is ⌘[ or the toolbar arrow.
 

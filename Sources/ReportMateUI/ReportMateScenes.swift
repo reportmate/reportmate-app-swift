@@ -51,7 +51,7 @@ struct AppCommands: Commands {
     var body: some Commands {
         CommandGroup(replacing: .newItem) {}
         CommandMenu("Go") {
-            ForEach(Array(AppSection.allCases.enumerated()), id: \.element) { index, section in
+            ForEach(appState?.visibleSections ?? AppSection.allCases) { section in
                 Button(section.title) { appState?.navigate(to: section) }
                     .keyboardShortcut(section.keyEquivalent.map { KeyboardShortcut($0, modifiers: .command) })
             }

@@ -79,8 +79,7 @@ final class FleetSettingsStore {
             let r = try await appState.api.settings()
             response = r
             settings = r.value
-            appState.settings = r.value
-            appState.settingsLoaded = true
+            appState.apply(r)
             status = r.exists ? "Loaded from API\(r.updatedAt.map { " · updated \(TimeFormatting.relative($0))" } ?? "")" : "Using defaults (nothing saved yet)"
         } catch {
             status = error.localizedDescription
@@ -417,6 +416,7 @@ struct SecurityRulesEditor: View {
 /// Settings for the read-only wall-display sessions.
 struct KioskSettingsEditor: View {
     @Binding var settings: SettingsDocument
+    @Environment(AppState.self) private var appState
     @Environment(KioskController.self) private var kiosk
     let save: () async -> Void
     let reload: () async -> Void
@@ -434,7 +434,7 @@ struct KioskSettingsEditor: View {
         Form {
             Section {
                 Picker("Home page", selection: $settings.kiosk.homePath) {
-                    ForEach(Self.homePages, id: \.path) { Text($0.label).tag($0.path) }
+                    ForEach(Self.homePages.filter { InstallsVisibility.offers(path: $0.path, selected: settings.kiosk.homePath, when: appState.showInstalls) }, id: \.path) { Text($0.label).tag($0.path) }
                     if !Self.homePages.contains(where: { $0.path == settings.kiosk.homePath }) { Text(settings.kiosk.homePath).tag(settings.kiosk.homePath) }
                 }
                 Picker("Zoom", selection: $settings.kiosk.zoom) {

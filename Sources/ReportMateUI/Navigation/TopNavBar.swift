@@ -20,7 +20,7 @@ struct TopNavBar: View {
                 HStack(spacing: 4) {
                     ForEach(AppSection.fleet) { tab($0) }
                     Divider().frame(height: 18).padding(.horizontal, 4)
-                    ForEach(AppSection.reports) { tab($0) }
+                    ForEach(reports) { tab($0) }
                 }
                 HStack(spacing: 4) {
                     ForEach(AppSection.fleet) { tab($0) }
@@ -40,6 +40,8 @@ struct TopNavBar: View {
         .background(fitsRow ? Color.clear : Color.cardBackground)
         .overlay(alignment: .bottom) { if !fitsRow { Divider() } }
     }
+
+    private var reports: [AppSection] { appState.visibleSections.filter(\.isReport) }
 
     private func select(_ section: AppSection) {
         appState.path = NavigationPath()
@@ -73,7 +75,7 @@ struct TopNavBar: View {
     private var reportsMenu: some View {
         let current = appState.highlightedSection.flatMap { $0.isReport ? $0 : nil }
         return Menu {
-            ForEach(AppSection.reports) { section in
+            ForEach(reports) { section in
                 Button { select(section) } label: { Label(section.title, systemImage: section.systemImage) }
             }
         } label: {

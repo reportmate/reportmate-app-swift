@@ -6,6 +6,8 @@ import SwiftUI
 
 /// Fleet Status, the two counters and New Clients.
 struct DashboardStatusSkeleton: View {
+    var showInstalls = true
+
     var body: some View {
         VStack(spacing: 20) {
             SkeletonCard {
@@ -24,18 +26,20 @@ struct DashboardStatusSkeleton: View {
                 }
             }
             // Install Health: two hero figures over the item lists.
-            SkeletonCard {
-                VStack(alignment: .leading, spacing: 14) {
-                    HStack(spacing: 12) {
-                        ForEach(0..<2, id: \.self) { _ in
-                            VStack(alignment: .leading, spacing: 6) {
-                                SkeletonBlock(width: 72, height: 52, radius: 10)
-                                SkeletonLine(width: 120, height: 10)
+            if showInstalls {
+                SkeletonCard {
+                    VStack(alignment: .leading, spacing: 14) {
+                        HStack(spacing: 12) {
+                            ForEach(0..<2, id: \.self) { _ in
+                                VStack(alignment: .leading, spacing: 6) {
+                                    SkeletonBlock(width: 72, height: 52, radius: 10)
+                                    SkeletonLine(width: 120, height: 10)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
                             }
-                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
+                        SkeletonBars(count: 4)
                     }
-                    SkeletonBars(count: 4)
                 }
             }
             SkeletonCard {

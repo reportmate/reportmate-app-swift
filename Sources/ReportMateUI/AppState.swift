@@ -13,6 +13,14 @@ final class AppState {
     var settings: SettingsDocument = .defaults
     var settingsLoaded = false
 
+    /// Whether the fleet shows Installs. True until the API says otherwise.
+    private(set) var showInstalls = true
+
+    /// The report sections offered in navigation and menus.
+    var visibleSections: [AppSection] {
+        AppSection.allCases.filter { InstallsVisibility.shows($0.rawValue, when: showInstalls) }
+    }
+
     /// Set when the last API call failed with 401/403, shown in the toolbar.
     var authProblem: String?
 
@@ -24,8 +32,9 @@ final class AppState {
     // MARK: Navigation
 
     var section: AppSection = .dashboard {
-        didSet { if section != oldValue { path = NavigationPath(); history.append(.section(oldValue)); linkQuery = [:] } }
+        didSet { if section != oldValue, !keepingPath { path = NavigationPath(); history.append(.section(oldValue)); linkQuery = [:] } }
     }
+    private var keepingPath = false
     var path = NavigationPath() {
         // Every way back (the Back button, a section change, the stack's own pop)
         // shortens the path; drop the routes it no longer holds so the page on
@@ -152,6 +161,7 @@ final class AppState {
         devices = []
         devicesLoadedAt = nil
         settingsLoaded = false
+        showInstalls = true
         let width = pages.dashboardWidth
         pages = PageModels()
         pages.dashboardWidth = width
@@ -170,6 +180,8 @@ final class AppState {
     }
 
     func open(device serial: String, tab: DeviceTab? = nil, filter: String? = nil) {
+        var tab = tab, filter = filter
+        if let requested = tab, !InstallsVisibility.shows(requested.rawValue, when: showInstalls) { tab = nil; filter = nil }
         push(Route.device(serial: serial, tab: tab, filter: filter))
     }
 
@@ -187,6 +199,7 @@ final class AppState {
 
     /// Follow a `reportmate://` link (or a pasted web URL).
     func open(deepLink link: DeepLink) {
+        let link = InstallsVisibility.redirect(link, when: showInstalls)
         // The web header carries the global platform toggle as ?platform=mac|win on
         // every page, and leaves it off for All; a link without it keeps the current
         // choice, as the web does.
@@ -448,10 +461,31 @@ final class AppState {
 
     func loadSettings() async {
         guard !settingsLoaded, isConfigured else { return }
-        if let response = try? await api.settings() {
-            settings = response.value
-            settingsLoaded = true
-        }
+        await reloadSettings()
+    }
+
+    func reloadSettings() async {
+        guard isConfigured else { return }
+        if let response = try? await api.settings() { apply(response) }
+    }
+
+    /// Take a settings response, leaving the Installs report if it is now hidden.
+    func apply(_ response: SettingsResponse) {
+        settings = response.value
+        settingsLoaded = true
+        showInstalls = response.showInstalls
+        if !showInstalls { leaveInstalls() }
+    }
+
+    private func leaveInstalls() {
+        history.removeAll { if case .section(.installs) = $0 { return true } else { return false } }
+        if pendingDeepLink?.target == .report("installs") { pendingDeepLink = nil }
+        guard section == .installs else { return }
+        // A device opened from the report stays on screen; Back then lands on the dashboard.
+        keepingPath = true
+        section = .dashboard
+        keepingPath = false
+        linkQuery = [:]
     }
 
     /// Record an API error, surfacing auth failures in the toolbar.
