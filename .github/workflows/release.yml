@@ -76,7 +76,8 @@ jobs:
           ditto -c -k --keepParent ReportMate.app "ReportMate-App-$VERSION.zip"
           ls -1 "ReportMate-$VERSION.pkg" "ReportMate-$VERSION.dmg" "ReportMate-App-$VERSION.zip"
           shasum -a 256 "ReportMate-$VERSION.pkg" "ReportMate-$VERSION.dmg" "ReportMate-App-$VERSION.zip" > "ReportMate-$VERSION.sha256"
-          CLI_VERSION="$(ReportMate.app/Contents/Helpers/reportmate --version 2>/dev/null | head -1 || echo unknown)"
+          CLI_VERSION="$(ReportMate.app/Contents/Helpers/reportmateutil --version | head -1)"
+          [ -n "$CLI_VERSION" ] || { echo "The bundled reportmateutil printed no version"; exit 1; }
           {
             echo "cli=$CLI_VERSION"
             echo "swift=$(swift --version 2>&1 | head -1)"
@@ -105,7 +106,7 @@ jobs:
           NOTES_FILE="$RUNNER_TEMP/notes.md"
           {
             printf '## Build info\n\n'
-            printf 'Built with %s on %s, via %s. Bundles the reportmate command line tool (%s). Provided **unsigned**.\n\n' \
+            printf 'Built with %s on %s, via %s. Bundles the reportmateutil command line tool (%s). Provided **unsigned**.\n\n' \
               "$SWIFT" "$OS" "$RUN_URL" "$CLI"
             printf '%s\n\n' "$AUTO_NOTES"
             printf '%s\n' '## Install'
@@ -121,7 +122,7 @@ jobs:
             printf '%s\n' '```bash'
             printf '%s\n' 'codesign --force --options runtime --timestamp \'
             printf '%s\n' '  --sign "Developer ID Application: <Org> (<TeamID>)" \'
-            printf '%s\n' '  /Applications/ReportMate.app/Contents/Helpers/reportmate'
+            printf '%s\n' '  /Applications/ReportMate.app/Contents/Helpers/reportmateutil'
             printf '%s\n' 'codesign --force --deep --options runtime --timestamp \'
             printf '%s\n' '  --sign "Developer ID Application: <Org> (<TeamID>)" /Applications/ReportMate.app'
             printf '%s\n' ''
