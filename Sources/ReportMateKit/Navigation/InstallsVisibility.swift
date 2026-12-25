@@ -5,7 +5,7 @@ public enum InstallsVisibility {
 
     /// Only an explicit false hides Installs, so an older server changes nothing.
     public static func show(_ response: JSONValue) -> Bool {
-        response["installs"]["show"].bool ?? true
+        response[field: APIKeys.Settings.installs][field: APIKeys.Installs.show].bool ?? true
     }
 
     /// Whether the report or device tab with this name is offered.

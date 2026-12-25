@@ -224,12 +224,13 @@ public struct SettingsResponse: Sendable {
     public var showInstalls: Bool
 
     public init(json: JSONValue) {
+        typealias Key = APIKeys.Settings
         showInstalls = InstallsVisibility.show(json)
-        exists = json["exists"].boolish
-        schemaVersion = json["schemaVersion"].int ?? SettingsDocument.currentSchemaVersion
-        updatedAt = FlexibleDate.parse(json["updatedAt"])
-        updatedBy = json["updatedBy"].nonEmptyString
-        if let data = try? JSONEncoder().encode(json["value"]), !json["value"].isNull,
+        exists = json[field: Key.exists].boolish
+        schemaVersion = json[field: Key.schemaVersion].int ?? SettingsDocument.currentSchemaVersion
+        updatedAt = FlexibleDate.parse(json[field: Key.updatedAt])
+        updatedBy = json[field: Key.updatedBy].nonEmptyString
+        if let data = try? JSONEncoder().encode(json[field: Key.value]), !json[field: Key.value].isNull,
            let doc = try? JSONDecoder().decode(SettingsDocument.self, from: data) {
             value = doc
         } else {

@@ -39,19 +39,20 @@ public struct FleetEvent: Sendable, Hashable, Identifiable {
     public var payload: JSONValue?
 
     public init(json: JSONValue) {
-        id = json["id"].string ?? UUID().uuidString
-        device = json.firstString("device", "serialNumber", "deviceId") ?? ""
-        let name = json["deviceName"].nonEmptyString
+        typealias Key = APIKeys.Event
+        id = json[field: Key.id].string ?? UUID().uuidString
+        device = json.firstString(Key.device.stringValue, Key.serialNumber.stringValue, "deviceId") ?? ""
+        let name = json[field: Key.deviceName].nonEmptyString
         deviceName = (name?.lowercased() == "unknown") ? nil : name
-        assetTag = json["assetTag"].nonEmptyString
-        platform = Platform.normalize(json["platform"].nonEmptyString)
-        rawKind = json.firstString("kind", "eventType", "event_type") ?? "info"
+        assetTag = json[field: Key.assetTag].nonEmptyString
+        platform = Platform.normalize(json[field: Key.platform].nonEmptyString)
+        rawKind = json.firstString(Key.kind.stringValue, Key.eventType.stringValue, "event_type") ?? "info"
         kind = EventKind(raw: rawKind)
-        rawTimestamp = json.firstString("ts", "timestamp")
+        rawTimestamp = json.firstString(Key.ts.stringValue, Key.timestamp.stringValue)
         ts = FlexibleDate.parse(rawTimestamp)
         let payloadJSON = json.first("payload", "raw", "details")
         payload = payloadJSON.isNull ? nil : payloadJSON
-        message = json["message"].nonEmptyString ?? EventBundling.payloadPreview(payloadJSON)
+        message = json[field: Key.message].nonEmptyString ?? EventBundling.payloadPreview(payloadJSON)
     }
 
     public init(id: String, device: String, deviceName: String? = nil, assetTag: String? = nil, platform: Platform = .unknown,
@@ -85,11 +86,12 @@ public struct EventsPage: Sendable {
     public var offset: Int
 
     public init(json: JSONValue) {
-        events = json["events"].elements.map(FleetEvent.init(json:))
-        total = json.first("total", "totalEvents").int ?? events.count
-        count = json["count"].int ?? events.count
-        limit = json["limit"].int ?? events.count
-        offset = json["offset"].int ?? 0
+        typealias Key = APIKeys.Events
+        events = json[field: Key.events].elements.map(FleetEvent.init(json:))
+        total = json.first(Key.total.stringValue, Key.totalEvents.stringValue).int ?? events.count
+        count = json[field: Key.count].int ?? events.count
+        limit = json[field: Key.limit].int ?? events.count
+        offset = json[field: Key.offset].int ?? 0
     }
 }
 
@@ -192,21 +194,22 @@ public struct IngestFailure: Sendable, Hashable, Identifiable {
     public var clientVersion: String?
 
     public init(json: JSONValue) {
-        id = json["id"].string ?? UUID().uuidString
-        ts = FlexibleDate.parse(json["ts"])
-        failureType = json["failureType"].string ?? ""
-        reason = json["reason"].string ?? ""
-        detail = json["detail"].nonEmptyString
-        statusCode = json["statusCode"].int
-        outcome = json["outcome"].string ?? ""
-        endpoint = json["endpoint"].nonEmptyString
-        clientIp = json["clientIp"].nonEmptyString
-        userAgent = json["userAgent"].nonEmptyString
-        serialNumber = json["serialNumber"].nonEmptyString
-        deviceUuid = json["deviceUuid"].nonEmptyString
-        deviceName = json["deviceName"].nonEmptyString
-        platform = json["platform"].nonEmptyString
-        clientVersion = json["clientVersion"].nonEmptyString
+        typealias Key = APIKeys.Failure
+        id = json[field: Key.id].string ?? UUID().uuidString
+        ts = FlexibleDate.parse(json[field: Key.ts])
+        failureType = json[field: Key.failureType].string ?? ""
+        reason = json[field: Key.reason].string ?? ""
+        detail = json[field: Key.detail].nonEmptyString
+        statusCode = json[field: Key.statusCode].int
+        outcome = json[field: Key.outcome].string ?? ""
+        endpoint = json[field: Key.endpoint].nonEmptyString
+        clientIp = json[field: Key.clientIp].nonEmptyString
+        userAgent = json[field: Key.userAgent].nonEmptyString
+        serialNumber = json[field: Key.serialNumber].nonEmptyString
+        deviceUuid = json[field: Key.deviceUuid].nonEmptyString
+        deviceName = json[field: Key.deviceName].nonEmptyString
+        platform = json[field: Key.platform].nonEmptyString
+        clientVersion = json[field: Key.clientVersion].nonEmptyString
     }
 }
 
@@ -229,17 +232,20 @@ public struct IngestFailuresPage: Sendable {
     public var accepted: Int
 
     public init(json: JSONValue) {
-        failures = json["failures"].elements.map(IngestFailure.init(json:))
-        summary = json["summary"].elements.map {
-            ReasonSummary(reason: $0["reason"].string ?? "", count: $0["count"].int ?? 0,
-                          devices: $0["devices"].int ?? 0, lastSeen: FlexibleDate.parse($0["lastSeen"]))
+        typealias Key = APIKeys.Failures
+        typealias Reason = APIKeys.FailureReason
+        typealias Counts = APIKeys.FailureCounts
+        failures = json[field: Key.failures].elements.map(IngestFailure.init(json:))
+        summary = json[field: Key.summary].elements.map {
+            ReasonSummary(reason: $0[field: Reason.reason].string ?? "", count: $0[field: Reason.count].int ?? 0,
+                          devices: $0[field: Reason.devices].int ?? 0, lastSeen: FlexibleDate.parse($0[field: Reason.lastSeen]))
         }
-        total = json["total"].int ?? failures.count
-        hours = json["hours"].int ?? 168
-        outcome = json["outcome"].string ?? "rejected"
-        rejected = json["counts"]["rejected"].int ?? 0
-        retried = json["counts"]["retried"].int ?? 0
-        accepted = json["counts"]["accepted"].int ?? 0
+        total = json[field: Key.total].int ?? failures.count
+        hours = json[field: Key.hours].int ?? 168
+        outcome = json[field: Key.outcome].string ?? "rejected"
+        rejected = json[field: Key.counts][field: Counts.rejected].int ?? 0
+        retried = json[field: Key.counts][field: Counts.retried].int ?? 0
+        accepted = json[field: Key.counts][field: Counts.accepted].int ?? 0
     }
 }
 
