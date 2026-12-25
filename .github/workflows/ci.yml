@@ -33,6 +33,11 @@ jobs:
             ~/Library/Caches/org.swift.swiftpm
           key: swiftpm-${{ runner.os }}-${{ hashFiles('Package.swift') }}
 
+      # Sources/ReportMateKit/API/Generated comes from openapi/openapi.json, the
+      # spec of the API commit named in openapi/api-commit.
+      - name: Generated API types are current
+        run: scripts/generate-api-types.sh --check
+
       - name: Test the kit
         run: swift test
 

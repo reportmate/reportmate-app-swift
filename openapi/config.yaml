@@ -1,0 +1,10 @@
+# Types only: the app keeps its own tolerant reading of the JSON and takes the
+# field names from these types. Add a schema here when another call moves over.
+generate:
+  - types
+accessModifier: internal
+filter:
+  schemas:
+    - SettingsResponse
+    - EventsResponse
+    - IngestFailuresResponse
