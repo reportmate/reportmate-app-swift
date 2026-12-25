@@ -40,6 +40,8 @@ public enum APIError: LocalizedError, Sendable {
 public final class ReportMateAPI: Sendable {
     public let configuration: AppConfiguration
     private let session: URLSession
+    /// For the change stream, which stays open longer than a request may.
+    let streamSession: URLSession
     private let tokenSource: AzTokenSource
     private let base: URL?
 
@@ -49,6 +51,7 @@ public final class ReportMateAPI: Sendable {
         self.base = URL(string: configuration.normalizedBaseURL)
         if let session {
             self.session = session
+            self.streamSession = session
         } else {
             let cfg = URLSessionConfiguration.default
             cfg.timeoutIntervalForRequest = 120
@@ -56,6 +59,10 @@ public final class ReportMateAPI: Sendable {
             cfg.httpAdditionalHeaders = ["User-Agent": "ReportMateMac/\(ReportMateAPI.clientVersion)"]
             cfg.requestCachePolicy = .reloadIgnoringLocalCacheData
             self.session = URLSession(configuration: cfg)
+            let stream = URLSessionConfiguration.default
+            stream.httpAdditionalHeaders = cfg.httpAdditionalHeaders
+            stream.requestCachePolicy = .reloadIgnoringLocalCacheData
+            self.streamSession = URLSession(configuration: stream)
         }
     }
 
@@ -67,7 +74,7 @@ public final class ReportMateAPI: Sendable {
 
     // MARK: - Request plumbing
 
-    private func url(_ path: String, query: [String: String?] = [:]) throws -> URL {
+    func url(_ path: String, query: [String: String?] = [:]) throws -> URL {
         guard let base else { throw APIError.notConfigured }
         var comps = URLComponents(url: base.appendingPathComponent("api/v1" + path), resolvingAgainstBaseURL: false)
         let items = query.compactMap { k, v -> URLQueryItem? in
@@ -79,7 +86,7 @@ public final class ReportMateAPI: Sendable {
         return u
     }
 
-    private func authorizedRequest(_ url: URL, method: String = "GET", body: Data? = nil) async throws -> URLRequest {
+    func authorizedRequest(_ url: URL, method: String = "GET", body: Data? = nil) async throws -> URLRequest {
         var req = URLRequest(url: url)
         req.httpMethod = method
         req.setValue("application/json", forHTTPHeaderField: "Accept")
