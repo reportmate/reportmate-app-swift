@@ -14,9 +14,14 @@ let package = Package(
         .library(name: "ReportMateUI", targets: ["ReportMateUI"]),
         .executable(name: "ReportMateMac", targets: ["ReportMateMac"]),
     ],
+    dependencies: [
+        // The generated API types in Sources/ReportMateKit/API/Generated use it.
+        .package(url: "https://github.com/apple/swift-openapi-runtime", from: "1.13.4")
+    ],
     targets: [
         .target(
             name: "ReportMateKit",
+            dependencies: [.product(name: "OpenAPIRuntime", package: "swift-openapi-runtime")],
             path: "Sources/ReportMateKit"
         ),
         .target(
