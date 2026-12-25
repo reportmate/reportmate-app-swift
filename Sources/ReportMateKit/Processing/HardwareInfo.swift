@@ -84,6 +84,25 @@ public struct HardwareInfo: Sendable, Hashable {
         public var fileCount: Int
         public var percentageOfDrive: Double
         public var subdirectories: [StorageDirectory]
+        /// "complete", "partial" (`size` is a lower bound) or "unknown". Nil when the client does not say.
+        public var measurementStatus: String?
+
+        public var sizeText: String {
+            switch measurementStatus {
+            case "unknown": return "Unknown"
+            case "partial": return "At least \(ByteFormatting.bytes(size))"
+            default: return ByteFormatting.bytes(size)
+            }
+        }
+
+        /// Why the size is missing or short, or nil when there is nothing to explain.
+        public var measurementNote: String? {
+            switch measurementStatus {
+            case "unknown": return "Could not be read"
+            case "partial": return "Not read in full"
+            default: return nil
+            }
+        }
     }
 
     public struct Display: Sendable, Hashable, Identifiable {
@@ -241,7 +260,8 @@ public struct HardwareInfo: Sendable, Hashable {
         func directory(_ d: JSONValue) -> StorageDirectory {
             StorageDirectory(name: d["name"].string ?? "", path: d["path"].string ?? d["name"].string ?? "", size: d["size"].double ?? 0,
                              category: d["category"].string ?? "Other", fileCount: d["fileCount"].int ?? 0,
-                             percentageOfDrive: d["percentageOfDrive"].double ?? 0, subdirectories: d["subdirectories"].elements.map(directory))
+                             percentageOfDrive: d["percentageOfDrive"].double ?? 0, subdirectories: d["subdirectories"].elements.map(directory),
+                             measurementStatus: d["measurementStatus"].nonEmptyString)
         }
         storageDevices = hw["storage"].elements.map { drive in
             let capacity = drive.firstDouble("size", "capacity", "totalSize") ?? 0
